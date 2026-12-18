@@ -4,6 +4,8 @@ A small request review app built with Next.js, TypeScript, and Zod.
 
 Live app: [reqflow](https://reqflow-hpzb.onrender.com)
 
+Source: [GitHub repository](https://github.com/nischaldoescode/reqflow)
+
 ## Run locally
 
 ```sh
@@ -11,20 +13,22 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. Use the account menu to switch between creator and reviewer demo accounts.
+Open `http://localhost:3000`. Use the demo account menu to switch between creator and reviewer views.
 
-## Assumptions
+## Assumptions and design decisions
 
-The demo uses an in-memory store, so requests reset when the server restarts. The account menu sends a mock user id to the API; it demonstrates backend role checks but is not production authentication. Render is configured as a single Node web service.
+The app uses an in-memory store, so requests reset when the server restarts. The demo account menu sends a mock user id to the API; it demonstrates role checks but is not production authentication. The API validates inputs and owns the workflow rules. The request list opens into a focused detail view on smaller screens.
 
-## Deploy to Render
+## Deploy on Render
 
-Install the [Render CLI](https://render.com/docs/cli) and run `render login`. Select the workspace for the service with `render workspace set <workspace-id>`; `render workspaces` lists available workspaces. Then create the service from this repository:
+The repository includes `render.yaml`. In the [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint**, connect this public repository, select the `main` branch, review the service details, and deploy the Blueprint. Render reads the configuration from `render.yaml` at the repository root. See Render's [Blueprint setup guide](https://render.com/docs/infrastructure-as-code).
 
-```sh
-render services create --name reqflow --type web_service --repo https://github.com/nischaldoescode/reqflow --branch main --runtime node --region singapore --plan free --build-command "npm ci && npm run build" --start-command "npm start" --health-check-path /api/health --env-var NODE_VERSION=22.14.0 --output json --confirm
-```
+The service uses Node 22.14.0, builds with `npm ci && npm run build`, starts with `npm start`, and checks `/api/health`. Pushes to `main` deploy automatically after the repository is connected.
 
-The service uses the settings in `render.yaml`. Once connected, pushes to `main` deploy automatically. See Render's [CLI guide](https://render.com/docs/cli) if you need to install or sign in.
+## Submission checks
+
+- I have included setup instructions, assumptions and design decisions in this README.
+- I confirm the code builds successfully.
+- I confirm I tested the code before deployment.
 
 regards, nischal
