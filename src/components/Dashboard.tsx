@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RequestCard } from "./RequestCard";
 import { RequestForm } from "./RequestForm";
 import { StatusBadge } from "./StatusBadge";
@@ -9,10 +9,6 @@ import type { RequestRecord, RequestStatus, User } from "../types";
 type ApiResult<T> =
   | { success: true; data: T }
   | { success: false; error: { code: string; message: string } };
-
-const filters: Array<"All" | RequestStatus> = [
-  "All", "Submitted", "Draft", "Approved", "Rejected", "Cancelled",
-];
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en", {
@@ -26,19 +22,18 @@ export function Dashboard() {
   const [userId, setUserId] = useState("creator-1");
   const [requests, setRequests] = useState<RequestRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   const currentUser = users.find((user) => user.id === userId);
-  const visibleRequests = useMemo(
-    () => filter === "All" ? requests : requests.filter((request) => request.status === filter),
-    [filter, requests],
-  );
-  const selectedRequest = requests.find((request) => request.id === selectedId);
+  const visibleRequests = currentUser?.role === "Reviewer"
+    ? requests.filter((request) => request.status === "Submitted")
+    : requests;
+  const selectedRequest = visibleRequests.find((request) => request.id === selectedId);
 
   useEffect(() => {
     const savedUser = window.localStorage.getItem("reqflow-demo-user");
@@ -58,17 +53,21 @@ export function Dashboard() {
         throw new Error(result.success ? "Could not load requests." : result.error.message);
       }
       setRequests(result.data);
+      const actorRole = users.find((user) => user.id === actorId)?.role;
+      const availableRequests = actorRole === "Reviewer"
+        ? result.data.filter((request) => request.status === "Submitted")
+        : result.data;
       setSelectedId((previous) =>
-        previous && result.data.some((request) => request.id === previous)
+        previous && availableRequests.some((request) => request.id === previous)
           ? previous
-          : result.data[0]?.id ?? null,
+          : availableRequests[0]?.id ?? null,
       );
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not load requests.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [users]);
 
   useEffect(() => {
     let active = true;
@@ -103,8 +102,8 @@ export function Dashboard() {
     window.localStorage.setItem("reqflow-demo-user", nextId);
     setRequests([]);
     setSelectedId(null);
-    setFilter("All");
     setShowForm(false);
+    setMobileDetailOpen(false);
     setNotice("");
   }
 
@@ -125,7 +124,7 @@ export function Dashboard() {
       setRequests((current) => [result.data, ...current]);
       setSelectedId(result.data.id);
       setShowForm(false);
-      setFilter("All");
+      setMobileDetailOpen(true);
       setNotice("draft saved");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save this draft.");
@@ -152,6 +151,15 @@ export function Dashboard() {
       setRequests((current) => current.map((request) =>
         request.id === result.data.id ? result.data : request,
       ));
+      if (currentUser?.role === "Reviewer") {
+        const nextRequest = requests.find(
+          (request) => request.id !== result.data.id && request.status === "Submitted",
+        );
+        setSelectedId(nextRequest?.id ?? null);
+        if (!nextRequest) setMobileDetailOpen(false);
+      } else {
+        setSelectedId(result.data.id);
+      }
       setNotice(`request ${status.toLowerCase()}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not update this request.");
@@ -168,7 +176,7 @@ export function Dashboard() {
       <header className="topbar">
         <a className="wordmark" href="/dashboard" aria-label="reqflow home">reqflow<span>.</span></a>
         <div className="account-switcher">
-          <label htmlFor="demo-account">viewing as</label>
+          <label htmlFor="demo-account">demo account</label>
           <select
             id="demo-account"
             value={currentUser ? userId : "creator-1"}
@@ -176,7 +184,7 @@ export function Dashboard() {
             aria-label="choose demo account"
           >
             {users.map((user) => (
-              <option key={user.id} value={user.id}>{user.label} · {user.role.toLowerCase()}</option>
+              <option key={user.id} value={user.id}>{user.label.toLowerCase()}</option>
             ))}
           </select>
         </div>
@@ -185,38 +193,25 @@ export function Dashboard() {
       <section className="page-intro">
         <div>
           <h1>Requests</h1>
-          <p>{currentUser?.role === "Reviewer" ? "Review work waiting for a decision." : "Keep your requests moving."}</p>
+          <p>{currentUser?.role === "Reviewer" ? "Review submitted requests." : "Create and track your requests."}</p>
         </div>
         {currentUser?.role === "Creator" && (
           <button
             className="primary-button"
             type="button"
-            onClick={() => { setShowForm(true); setError(""); setNotice(""); }}
+            onClick={() => { setShowForm(true); setMobileDetailOpen(true); setError(""); setNotice(""); }}
           >
             new request
           </button>
         )}
       </section>
 
-      <section className="request-workspace" aria-label="request workspace">
+      <section className={`request-workspace${mobileDetailOpen ? " show-detail" : ""}`} aria-label="request workspace">
         <aside className="request-list-panel">
           <div className="list-panel-heading">
-            <h2>Inbox</h2>
-            <span className="item-count">{requests.length}</span>
+            <h2>{currentUser?.role === "Reviewer" ? "Review queue" : "Your requests"}</h2>
+            <span className="item-count">{visibleRequests.length}</span>
           </div>
-          <nav className="filters" aria-label="filter requests">
-            {filters.map((item) => (
-              <button
-                className={`filter-button${filter === item ? " is-active" : ""}`}
-                key={item}
-                type="button"
-                aria-pressed={filter === item}
-                onClick={() => setFilter(item)}
-              >
-                {item === "All" ? "all" : item.toLowerCase()}
-              </button>
-            ))}
-          </nav>
 
           <div className="request-list" aria-live="polite">
             {loading ? (
@@ -227,23 +222,29 @@ export function Dashboard() {
                 request={request}
                 creator={users.find((user) => user.id === request.createdBy)}
                 selected={request.id === selectedId}
-                onSelect={() => { setSelectedId(request.id); setShowForm(false); setNotice(""); }}
+                onSelect={() => { setSelectedId(request.id); setShowForm(false); setMobileDetailOpen(true); setNotice(""); }}
               />
             )) : (
               <div className="list-message">
-                <p>{filter === "All" ? "Nothing here yet." : `No ${filter.toLowerCase()} requests.`}</p>
-                {filter === "All" && currentUser?.role === "Creator" && (
-                  <button className="text-button" type="button" onClick={() => setShowForm(true)}>
+                <p>{currentUser?.role === "Reviewer" ? "Nothing to review yet." : "You haven’t created a request yet."}</p>
+                {currentUser?.role === "Creator" && (
+                  <button className="text-button" type="button" onClick={() => { setShowForm(true); setMobileDetailOpen(true); }}>
                     create your first request
                   </button>
                 )}
               </div>
             )}
           </div>
-          <p className="list-footnote">{currentUser?.role === "Reviewer" ? "all submitted requests are visible here" : "showing requests you created"}</p>
         </aside>
 
-        <section className="detail-panel" aria-label="selected request">
+      <section className="detail-panel" aria-label="selected request">
+          <button
+            className="mobile-back"
+            type="button"
+            onClick={() => { setMobileDetailOpen(false); setShowForm(false); }}
+          >
+            back to requests
+          </button>
           {error && (
             <div className="notice notice-error" role="alert">
               <span>{error}</span>
@@ -253,7 +254,7 @@ export function Dashboard() {
           {notice && <p className="notice notice-success" role="status">{notice}</p>}
 
           {showForm && currentUser?.role === "Creator" ? (
-            <RequestForm saving={saving} onCancel={() => setShowForm(false)} onCreate={createRequest} />
+            <RequestForm saving={saving} onCancel={() => { setShowForm(false); setMobileDetailOpen(false); }} onCreate={createRequest} />
           ) : selectedRequest ? (
             <article className="request-detail">
               <div className="detail-heading">
@@ -266,13 +267,11 @@ export function Dashboard() {
               <dl className="request-facts">
                 <div><dt>created by</dt><dd>{creator?.label ?? "Creator"}</dd></div>
                 <div><dt>created</dt><dd>{formatDate(selectedRequest.createdAt)}</dd></div>
-                <div><dt>last updated</dt><dd>{formatDate(selectedRequest.updatedAt)}</dd></div>
               </dl>
 
               {(canEdit && (selectedRequest.status === "Draft" || selectedRequest.status === "Submitted")) ||
               (currentUser?.role === "Reviewer" && selectedRequest.status === "Submitted") ? (
                 <div className="action-area">
-                  <p className="section-label">next step</p>
                   <div className="action-buttons">
                     {canEdit && selectedRequest.status === "Draft" && (
                       <button className="primary-button" type="button" disabled={saving} onClick={() => void updateStatus("Submitted")}>
@@ -296,24 +295,18 @@ export function Dashboard() {
                     )}
                   </div>
                 </div>
-              ) : (
-                <p className="detail-footnote">{selectedRequest.status === "Approved" || selectedRequest.status === "Rejected" || selectedRequest.status === "Cancelled" ? "this request is closed" : "only the request owner can make changes"}</p>
-              )}
+              ) : null}
             </article>
           ) : (
             <div className="detail-empty">
               <span className="empty-rule" aria-hidden="true" />
               <h2>{loading ? "Getting things ready" : "Choose a request"}</h2>
-              <p>{loading ? "Your request list will appear here." : "Pick one from the list to see its details."}</p>
+              <p>{loading ? "Your request list will appear here." : "Select a request to see its details."}</p>
             </div>
           )}
         </section>
       </section>
 
-      <footer className="page-footer">
-        <span>request workflow</span>
-        <span>draft <span aria-hidden="true">→</span> submitted <span aria-hidden="true">→</span> decision</span>
-      </footer>
     </main>
   );
 }

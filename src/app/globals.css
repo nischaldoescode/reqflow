@@ -150,25 +150,6 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 16px 13px;
-  border-bottom: 1px solid var(--line);
-}
-.filter-button {
-  padding: 5px 8px;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-}
-.filter-button:hover { color: var(--ink); background: #f2f6f5; }
-.filter-button.is-active { color: var(--teal); background: var(--mint); font-weight: 600; }
-
 .request-list { flex: 1; }
 .request-row {
   width: 100%;
@@ -225,13 +206,12 @@ select:focus-visible {
 .list-message { padding: 25px 18px; color: var(--muted); font-size: 13px; }
 .list-message p { margin: 0 0 8px; }
 .text-button { min-height: 0; padding: 0; color: var(--teal); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
-.list-footnote { margin: 0; padding: 13px 18px; color: var(--muted); border-top: 1px solid var(--line); font-size: 11px; }
 
 .detail-panel { min-width: 0; padding: 28px 32px; }
+.mobile-back { display: none; }
 .request-detail { max-width: 620px; }
 .detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .detail-heading h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -0.025em; overflow-wrap: anywhere; }
-.section-label { margin: 0 0 7px; color: var(--muted); font-size: 11px; }
 .detail-description { max-width: 70ch; margin: 19px 0 28px; color: #30494b; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .request-facts { margin: 0; padding: 18px 0; display: grid; gap: 11px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -245,8 +225,6 @@ select:focus-visible {
 .secondary-button:hover:not(:disabled) { background: #f4f7f6; border-color: #8fa6a4; }
 .quiet-button { padding: 0 10px; color: var(--muted); background: transparent; border: 1px solid transparent; }
 .quiet-button:hover:not(:disabled) { color: var(--ink); background: #f1f5f4; }
-.detail-footnote { margin: 22px 0 0; color: var(--muted); font-size: 12px; }
-
 .detail-empty { min-height: 400px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 .detail-empty h2 { margin: 17px 0 3px; font-size: 18px; font-weight: 600; }
 .detail-empty p { margin: 0; color: var(--muted); }
@@ -275,18 +253,17 @@ select:focus-visible {
 .notice-success { color: #285b45; background: #e7f2e9; }
 .notice-dismiss { padding: 0 3px; color: inherit; background: transparent; border: 0; font-size: 18px; cursor: pointer; }
 
-.page-footer { margin-top: auto; padding: 18px 0 20px; display: flex; justify-content: space-between; gap: 15px; color: var(--muted); font-size: 11px; }
-
 @media (max-width: 760px) {
   .workspace { width: min(100% - 28px, 620px); }
   .topbar { height: 60px; margin: 0 -14px; padding: 0 18px; }
   .page-intro { padding: 29px 0 19px; }
-  .request-workspace { display: flex; flex-direction: column; min-height: 0; }
+  .request-workspace { display: block; min-height: 0; }
+  .request-workspace:not(.show-detail) .detail-panel,
+  .request-workspace.show-detail .request-list-panel { display: none; }
   .request-list-panel { border-right: 0; }
-  .request-list { max-height: 330px; overflow-y: auto; }
-  .detail-panel { min-height: 260px; padding: 23px 19px 27px; border-top: 1px solid var(--line); }
+  .detail-panel { min-height: 260px; padding: 20px 19px 27px; border-top: 1px solid var(--line); }
+  .mobile-back { display: inline-flex; min-height: 32px; margin: 0 0 18px; padding: 0; align-items: center; color: var(--muted); background: transparent; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .detail-empty { min-height: 210px; }
-  .page-footer { padding-top: 15px; }
 }
 
 @media (max-width: 480px) {
@@ -298,8 +275,6 @@ select:focus-visible {
   .page-intro { align-items: flex-start; }
   .page-intro .primary-button { min-height: 35px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
   .page-intro p { max-width: 210px; font-size: 12px; }
-  .filters { gap: 2px; padding-right: 9px; padding-left: 9px; }
-  .filter-button { padding: 5px 6px; font-size: 11px; }
   .request-row { padding-right: 12px; padding-left: 12px; }
   .detail-heading { gap: 12px; }
   .detail-heading h2 { font-size: 19px; }
@@ -308,5 +283,4 @@ select:focus-visible {
   .action-buttons .quiet-button { margin-left: 0; }
   .form-footer { align-items: flex-start; flex-direction: column; }
   .form-footer .primary-button { align-self: flex-end; }
-  .page-footer { font-size: 10px; }
 }

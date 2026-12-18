@@ -13,7 +13,7 @@ export function RequestCard({ request, creator, selected, onSelect }: RequestCar
     <button
       className={`request-row${selected ? " is-selected" : ""}`}
       type="button"
-      aria-pressed={selected}
+      aria-current={selected ? "true" : undefined}
       onClick={onSelect}
     >
       <span className="request-row-top">
