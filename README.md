@@ -17,10 +17,10 @@ The demo uses an in-memory store, so requests reset when the server restarts. Th
 
 ## Deploy to Render
 
-Push the project to a public GitHub repository, install the [Render CLI](https://render.com/docs/cli), then run `render login` and choose your workspace. Create the service with:
+Install the [Render CLI](https://render.com/docs/cli) and run `render login`. Select the workspace for the service with `render workspace set <workspace-id>`; `render workspaces` lists available workspaces. Then create the service from this repository:
 
 ```sh
-render services create --name reqflow --type web_service --repo https://github.com/<owner>/reqflow --branch main --runtime node --region singapore --plan free --build-command "npm ci && npm run build" --start-command "npm start" --health-check-path /api/health --env-var NODE_VERSION=22.14.0 --output json --confirm
+render services create --name reqflow --type web_service --repo https://github.com/nischaldoescode/reqflow --branch main --runtime node --region singapore --plan free --build-command "npm ci && npm run build" --start-command "npm start" --health-check-path /api/health --env-var NODE_VERSION=22.14.0 --output json --confirm
 ```
 
 The service uses the settings in `render.yaml`. Once connected, pushes to `main` deploy automatically. See Render's [CLI guide](https://render.com/docs/cli) if you need to install or sign in.
